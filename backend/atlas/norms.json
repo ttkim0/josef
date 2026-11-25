@@ -1,0 +1,170 @@
+{
+ "version": "ref-20261125",
+ "n_clips": 21,
+ "n_seconds": 1271,
+ "systems": {
+  "early_visual": {
+   "mean": 0.06074684113264084,
+   "sd": 0.1630323976278305
+  },
+  "motion": {
+   "mean": 0.08137325942516327,
+   "sd": 0.3387472629547119
+  },
+  "object_face": {
+   "mean": 0.08680880814790726,
+   "sd": 0.1953062117099762
+  },
+  "scene": {
+   "mean": 0.030965546146035194,
+   "sd": 0.1443660408258438
+  },
+  "auditory": {
+   "mean": 0.09359997510910034,
+   "sd": 0.19359420239925385
+  },
+  "language": {
+   "mean": 0.04929640516638756,
+   "sd": 0.13203570246696472
+  },
+  "attention": {
+   "mean": 0.12152600288391113,
+   "sd": 0.16558338701725006
+  },
+  "insula": {
+   "mean": 0.03820456191897392,
+   "sd": 0.10426754504442215
+  },
+  "cingulate": {
+   "mean": 0.06551247090101242,
+   "sd": 0.10142748802900314
+  },
+  "control": {
+   "mean": 0.07846558094024658,
+   "sd": 0.08099748939275742
+  },
+  "valuation": {
+   "mean": -0.001576418406330049,
+   "sd": 0.02696184441447258
+  },
+  "social": {
+   "mean": 0.02519071474671364,
+   "sd": 0.10126038640737534
+  },
+  "memory": {
+   "mean": 0.005271186586469412,
+   "sd": 0.04353247955441475
+  },
+  "somatomotor": {
+   "mean": 0.08298992365598679,
+   "sd": 0.0568079836666584
+  }
+ },
+ "clips": [
+  {
+   "id": "0d56c69d90fd4395",
+   "title": "ref: tutorial",
+   "seconds": 60
+  },
+  {
+   "id": "21c405e6673846c1",
+   "title": "ref: animated action",
+   "seconds": 60
+  },
+  {
+   "id": "38327e692f3a4a35",
+   "title": "ref: explainer animation",
+   "seconds": 60
+  },
+  {
+   "id": "3855fd13e3574f9f",
+   "title": "ref: animated film",
+   "seconds": 60
+  },
+  {
+   "id": "43af3c40769b4ea5",
+   "title": "ref: talk",
+   "seconds": 60
+  },
+  {
+   "id": "47ee47d0632a4027",
+   "title": "ref: phone review",
+   "seconds": 60
+  },
+  {
+   "id": "59ad8e3814644fde",
+   "title": "ref: news programme",
+   "seconds": 61
+  },
+  {
+   "id": "613f840d0f724958",
+   "title": "ref: skateboarding",
+   "seconds": 61
+  },
+  {
+   "id": "827323e7c9e84585",
+   "title": "ref: animation short",
+   "seconds": 61
+  },
+  {
+   "id": "858c5a30b1bb4d64",
+   "title": "ref: cooking show",
+   "seconds": 61
+  },
+  {
+   "id": "876bd4c196ab444c",
+   "title": "ref: home cooking",
+   "seconds": 61
+  },
+  {
+   "id": "87c519f3a6924baa",
+   "title": "ref: commercial",
+   "seconds": 61
+  },
+  {
+   "id": "8e0010b04de84517",
+   "title": "ref: music performance talk",
+   "seconds": 60
+  },
+  {
+   "id": "962b065423a44098",
+   "title": "ref: unboxing and review",
+   "seconds": 60
+  },
+  {
+   "id": "a235492828564d93",
+   "title": "ref: console review",
+   "seconds": 60
+  },
+  {
+   "id": "a2f4020aeed24380",
+   "title": "ref: gameplay",
+   "seconds": 61
+  },
+  {
+   "id": "b80f816f5f2e40f3",
+   "title": "ref: sports highlights",
+   "seconds": 61
+  },
+  {
+   "id": "ca26fba943714865",
+   "title": "ref: space station footage",
+   "seconds": 61
+  },
+  {
+   "id": "d062ca62c1724863",
+   "title": "ref: football broadcast",
+   "seconds": 61
+  },
+  {
+   "id": "d62bd32826ad43c2",
+   "title": "ref: tech tv show",
+   "seconds": 61
+  },
+  {
+   "id": "f6af1a6de5a44d32",
+   "title": "ref: science talk",
+   "seconds": 60
+  }
+ ]
+}

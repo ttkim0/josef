@@ -34,6 +34,7 @@ export default function Tests() {
           <div><dt>Output</dt><dd>Score deltas for every index and cortical system</dd></div>
         </dl>
         <a className="btn dark" href="/analyze?mode=ab" style={{ width: "100%", marginTop: 14, justifyContent: "space-between" }}>Run an A / B scan <span className="arrow">↗</span></a>
+        <a className="btn soft" href="/compare?a=ex-still-a&b=ex-still-b" style={{ width: "100%", marginTop: 8 }}>See an example comparison</a>
       </div>
     </div>
   );
