@@ -25,6 +25,8 @@ import pipeline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("josef.server")
+for noisy in ("httpx", "httpcore", "neuralset", "urllib3"):
+    logging.getLogger(noisy).setLevel(logging.WARNING)
 
 DATA = Path(os.getenv("JOSEF_DATA", "/workspace/josef-data"))
 JOBS = DATA / "jobs"
@@ -72,6 +74,7 @@ def update(d: Path, **kw) -> dict:
 
 def worker():
     try:
+        engine.clear_cache()
         engine.load()
     except Exception:
         engine.error = traceback.format_exc()

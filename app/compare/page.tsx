@@ -54,6 +54,13 @@ function Compare() {
   const A = useScan(a), B = useScan(b);
   const [options, setOptions] = useState<SavedScan[]>([]);
   useEffect(() => setOptions([...savedScans(), ...EXAMPLES.map((e) => ({ id: e.id, title: `${e.title} · example`, kind: e.kind, created: 0 }))]), []);
+  // scans opened by link may not be in this browser's list
+  const withLinked = useMemo(() => {
+    const out = [...options];
+    for (const [id, s] of [[a, A], [b, B]] as const)
+      if (id && !out.some((o) => o.id === id)) out.push({ id, title: s.title || `Scan ${id.slice(0, 6)}`, kind: s.result?.kind ?? "video", created: 0 });
+    return out;
+  }, [options, a, b, A, B]);
   const pick = (k: "a" | "b", id: string) => { const p = new URLSearchParams(params.toString()); p.set(k, id); router.replace(`/compare?${p}`); };
 
   const mA = useMemo(() => meanFrame(A), [A]), mB = useMemo(() => meanFrame(B), [B]);
@@ -86,8 +93,8 @@ function Compare() {
           <p className="c-sub">Same model, two stimuli. Every difference below is B minus A.</p>
         </div>
         <div className="cmp">
-          <Picker which="A" value={a} options={options} onPick={(id) => pick("a", id)} />
-          <Picker which="B" value={b} options={options} onPick={(id) => pick("b", id)} />
+          <Picker which="A" value={a} options={withLinked} onPick={(id) => pick("a", id)} />
+          <Picker which="B" value={b} options={withLinked} onPick={(id) => pick("b", id)} />
         </div>
         {options.length === 0 && !a && !b && <p className="note">No scans in this browser yet. <a href="/analyze?mode=ab">Run an A / B scan</a> to compare two versions.</p>}
 

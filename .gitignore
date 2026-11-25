@@ -7,3 +7,4 @@ public/worker
 .vercel
 .DS_Store
 public/examples/ex-dev
+*.tsbuildinfo

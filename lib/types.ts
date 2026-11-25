@@ -21,7 +21,7 @@ export interface ScanResult {
   media: string; duration: number; width?: number; height?: number;
   frames: { n: number; cells: number; vmax: number };
   words: { text: string; start: number; end: number }[]; has_thumbs: boolean;
-  model: { name: string; text_encoder: string; space: string; vertices: number };
+  model: { name: string; text_encoder: string; space: string; vertices: number; video_stride?: number };
   compute_seconds: number; title?: string;
 }
 export interface Job {

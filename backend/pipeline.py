@@ -26,6 +26,19 @@ MAX_SECONDS = int(os.getenv("JOSEF_MAX_SECONDS", 45 * 60))
 TEXT_MODEL = os.getenv("JOSEF_TEXT_MODEL", "unsloth/Llama-3.2-3B")
 
 
+def stride_for(kind: str, seconds: float) -> int:
+    """How many half-second steps share one video-encoder pass (see fast.py)."""
+    forced = os.getenv("JOSEF_STRIDE")
+    if forced:
+        return int(forced)
+    if kind == "image":
+        return 10_000          # every clip of a still is identical: encode once
+    # Measured on a 52 s test clip against stride 1: stride 2 gives a median
+    # per-vertex correlation of 0.999 (every system >= 0.996); stride 4 gives
+    # 0.986 (every system >= 0.960). So 2 is the default and 4 is for long videos.
+    return 2 if seconds <= 5 * 60 else 4
+
+
 def kind_of(filename: str) -> str:
     ext = Path(filename).suffix.lower()
     if ext in IMAGE_EXT:
@@ -85,13 +98,20 @@ def prepare(src: Path, job_dir: Path, kind: str) -> dict:
         media = job_dir / "media.mp3"
         _run(["ffmpeg", "-y", "-i", str(src), "-vn", "-ar", "44100", "-b:a", "128k", str(media)])
 
+    model_input = media
     if kind in ("video", "image"):
+        # The video encoder resizes to a 292 px short side; doing it once here makes decoding cheap.
+        model_input = job_dir / "model.mp4"
+        _run(["ffmpeg", "-y", "-i", str(media), "-vf",
+              "scale='if(gt(iw,ih),-2,292)':'if(gt(iw,ih),292,-2)':flags=bicubic",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-g", "8", "-pix_fmt", "yuv420p",
+              "-c:a", "copy", str(model_input)])
         thumbs = job_dir / "thumbs"
         thumbs.mkdir(exist_ok=True)
         _run(["ffmpeg", "-y", "-i", str(media), "-vf", "fps=1,scale=320:-2", "-q:v", "5",
               str(thumbs / "%05d.jpg")])
     final = probe(media)
-    return {"media": media.name, "duration": final["duration"], "has_audio": info["has_audio"],
+    return {"media": media.name, "model_input": model_input.name, "duration": final["duration"], "has_audio": info["has_audio"],
             "width": final.get("width"), "height": final.get("height")}
 
 
@@ -111,6 +131,8 @@ class Engine:
         t0 = time.time()
         from tribev2.demo_utils import TribeModel
 
+        import fast
+        fast.apply()
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.model = TribeModel.from_pretrained(
             "facebook/tribev2", cache_folder=str(self.cache_dir),
@@ -119,7 +141,7 @@ class Engine:
         self.load_seconds = round(time.time() - t0, 1)
         log.info("TRIBE v2 loaded in %.1fs", self.load_seconds)
 
-    def predict(self, media: Path, kind: str, has_audio: bool, on_stage=lambda s: None):
+    def predict(self, media: Path, kind: str, has_audio: bool, on_stage=lambda s: None, stride: int = 1):
         """Returns (preds[T, 20484], times[T], words)."""
         import pandas as pd
         import torch
@@ -147,6 +169,8 @@ class Engine:
                           "end": round(float(r.start + r.duration), 2)} for r in w.itertuples()]
 
             on_stage("predicting")
+            import fast
+            fast.VideoModel.begin_job(stride)
             preds, segments = self.model.predict(events=events, verbose=False)
             times = np.array([float(getattr(s, "start", i)) for i, s in enumerate(segments)])
             order = np.argsort(times, kind="stable")
@@ -156,15 +180,18 @@ class Engine:
             return preds.astype(np.float32), times, words
 
     def clear_cache(self):
-        for p in self.cache_dir.glob("*"):
-            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+        """Extracted features are keyed by job path and never reused; call at startup only."""
+        shutil.rmtree(self.cache_dir, ignore_errors=True)
 
 
 def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda s: None) -> dict:
     t0 = time.time()
     on_stage("preparing")
     info = prepare(src, job_dir, kind)
-    preds, times, words = engine.predict(job_dir / info["media"], kind, info["has_audio"], on_stage)
+    stride = stride_for(kind, info["duration"])
+    preds, times, words = engine.predict(job_dir / info["model_input"], kind, info["has_audio"], on_stage, stride)
+    import fast
+    encoder_passes = fast.VideoModel.computed
     on_stage("analysing")
     result = analysis.analyze(preds, times, words, kind)
     frames, vmax = analysis.cell_frames(preds)
@@ -176,9 +203,11 @@ def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda
         "frames": {"n": int(frames.shape[0]), "cells": int(frames.shape[1]), "vmax": round(vmax, 4)},
         "words": words, "has_thumbs": kind in ("video", "image"),
         "model": {"name": "facebook/tribev2", "text_encoder": TEXT_MODEL, "space": "fsaverage5",
-                  "vertices": int(preds.shape[1])},
+                  "vertices": int(preds.shape[1]), "video_stride": min(stride, 99),
+                  "video_encoder_passes": encoder_passes, "precision": "fp16 video encoder"},
         "compute_seconds": round(time.time() - t0, 1),
     })
     (job_dir / "result.json").write_text(json.dumps(result, separators=(",", ":")))
-    engine.clear_cache()
+    for tmp in ("model.mp4", "media.wav", "model.wav"):
+        (job_dir / tmp).unlink(missing_ok=True)
     return result
