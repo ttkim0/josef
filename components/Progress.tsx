@@ -21,11 +21,12 @@ export default function Progress({ job, error }: { job: Job | null; error: strin
   return (
     <div className="center">
       {!failed && !error && <div className="spinner" />}
+      {job?.status === "running" && job.eta_seconds ? <div className="bar" style={{ width: 260 }}><i style={{ width: `${Math.min(97, (elapsed / job.eta_seconds) * 100)}%` }} /></div> : null}
       <h1 className="c-title">{failed ? "Scan failed" : job ? job.title : "Opening scan"}</h1>
       {error ? <p className="err" role="alert" style={{ maxWidth: 520 }}>{error}</p> : (
         <>
           <p className="c-sub" style={{ margin: 0 }}>
-            {job?.status === "queued" ? `In line${job.position ? ` · ${job.position} ahead` : ""}` : job?.status === "running" ? `Running · ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")} elapsed` : "Connecting…"}
+            {job?.status === "queued" ? `In line${job.position ? ` · ${job.position} ahead` : ""}` : job?.status === "running" ? `Running · ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")} elapsed${job.eta_seconds ? ` of about ${Math.max(1, Math.round(job.eta_seconds / 60))} min` : ""}` : "Connecting…"}
           </p>
           <div className="steps">
             {STAGES.map(([k, label], i) => (<div key={k} className={i < at ? "done" : i === at ? "now" : ""}>{label}</div>))}

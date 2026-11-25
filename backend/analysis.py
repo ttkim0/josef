@@ -77,10 +77,14 @@ def _smooth(x: np.ndarray, k: int = 3) -> np.ndarray:
     return np.convolve(xp, np.ones(k) / k, mode="valid")
 
 
-def _extrema(x: np.ndarray, n: int, sign: int, min_gap: int) -> list[int]:
-    """Indices of the n most prominent local maxima (sign=1) or minima (sign=-1)."""
-    y = sign * x
-    cand = [i for i in range(1, len(y) - 1) if y[i] >= y[i - 1] and y[i] > y[i + 1]]
+def _extrema(x: np.ndarray, n: int, sign: int, min_gap: int, floor: float) -> list[int]:
+    """Indices of the n strongest local maxima (sign=1) or minima (sign=-1).
+
+    A candidate must stand at least `floor` above (below) the clip median, so
+    small wobbles are not reported as moments.
+    """
+    y = sign * (x - np.median(x))
+    cand = [i for i in range(1, len(y) - 1) if y[i] >= y[i - 1] and y[i] > y[i + 1] and y[i] >= floor]
     cand.sort(key=lambda i: -y[i])
     chosen: list[int] = []
     for i in cand:
@@ -141,7 +145,7 @@ def analyze(preds: np.ndarray, times: np.ndarray | None = None,
                         "score": round(100 * _phi(zm)) if norms else None,
                         "series": _r(idx_z[key], 2)})
 
-    eng_s = _smooth(eng, 3)
+    eng_s = _smooth(eng, 5)
     hook_n = max(1, min(5, T))
     ref_med = 0.0  # z = 0 is the reference-set average
     summary = {
@@ -175,11 +179,12 @@ def analyze(preds: np.ndarray, times: np.ndarray | None = None,
     # --- moments: where engagement peaks and where it sags
     moments = []
     if T >= 12:
-        gap = max(4, T // 20)
-        n_each = 3 if T < 60 else 5
+        gap = max(5, T // 20)
+        n_each = 3 if T < 90 else 5
+        floor = 0.5 * float(eng_s.std())
         centred = sys_z - sys_z.mean(0)
         for sign, label in ((1, "peak"), (-1, "dip")):
-            for i in _extrema(eng_s, n_each, sign, gap):
+            for i in _extrema(eng_s, n_each, sign, gap, floor):
                 lo, hi = max(0, i - 1), min(T, i + 2)
                 dev = centred[lo:hi].mean(0)
                 drivers = np.argsort(-sign * dev)[:3]

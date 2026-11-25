@@ -89,7 +89,8 @@ def worker():
             update(d, status="running", stage="preparing", started_at=t0)
             src = d / job["source"]
             result = pipeline.run_job(engine, d, src, job["kind"],
-                                      on_stage=lambda s: update(d, stage=s, stage_at=time.time()))
+                                      on_stage=lambda s: update(d, stage=s, stage_at=time.time()),
+                                      on_info=lambda info: update(d, **info))
             update(d, status="done", stage="done", finished_at=time.time(),
                    duration=result["duration"], n_seconds=result["n_seconds"],
                    summary=result["summary"], compute_seconds=result["compute_seconds"])
@@ -196,7 +197,7 @@ def start_job(jid: str):
 
 def public(job: dict) -> dict:
     keep = ("id", "title", "label", "kind", "status", "stage", "error", "created_at", "started_at",
-            "stage_at", "finished_at", "duration", "n_seconds", "summary", "compute_seconds", "size", "received")
+            "stage_at", "finished_at", "duration", "n_seconds", "summary", "compute_seconds", "size", "received", "media_seconds", "eta_seconds")
     out = {k: job[k] for k in keep if k in job}
     if job["status"] == "queued":
         out["position"] = sum(1 for j in list(jobs_q.queue) if j != job["id"]) + (1 if current["id"] else 0)

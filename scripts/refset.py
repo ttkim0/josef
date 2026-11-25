@@ -1,6 +1,6 @@
 """Assemble the reference clip set used for score norms.
 
-Searches Wikimedia Commons for freely licensed videos in a spread of genres,
+Searches the Internet Archive for freely licensed videos in a spread of genres,
 cuts one 60-second segment from each, and submits them to the local worker as
 "ref: ..." scans. Run on the GPU pod, then run backend/calibrate.py.
 
@@ -20,35 +20,41 @@ OUT = Path(os.getenv("JOSEF_REF", "/workspace/ref"))
 UA = {"User-Agent": "JosefReferenceSet/0.1 (research prototype; contact via github.com/ttkim0/josef)"}
 SEGMENT = 60
 QUERIES = [
-    "interview english", "lecture english", "cooking demonstration", "football match highlights",
-    "live concert", "wildlife documentary", "city timelapse", "news report english",
-    "how to tutorial english", "dance performance", "television commercial", "animated short film",
-    "public speech english", "surfing", "product review english", "street food",
+    "vlog", "interview", "cooking", "tutorial", "product review", "gameplay", "music video", "sports highlights",
+    "travel", "news report", "lecture", "commercial", "animation short", "documentary nature", "comedy sketch", "unboxing",
 ]
 
 
+def _seconds(v) -> float:
+    try:
+        if isinstance(v, str) and ":" in v:
+            parts = [float(x) for x in v.split(":")]
+            return sum(x * 60 ** i for i, x in enumerate(reversed(parts)))
+        return float(v)
+    except Exception:
+        return 0.0
+
+
 def search(query: str) -> dict | None:
-    r = requests.get("https://commons.wikimedia.org/w/api.php", headers=UA, timeout=30, params={
-        "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 25,
-        "gsrsearch": f"filetype:video {query}", "prop": "videoinfo",
-        "viprop": "url|size|extmetadata|derivatives", "viurlwidth": 854})
-    pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
-    for p in pages:
-        vi = (p.get("videoinfo") or [{}])[0]
-        dur = float(vi.get("duration") or 0)
-        lic = vi.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")
-        if not (70 <= dur <= 1500) or not lic:
-            continue
-        if not any(k in lic for k in ("CC", "Public domain", "PD")):
-            continue
-        # prefer a 480p transcode over the original upload
-        url = vi["url"]
-        for d in vi.get("derivatives", []):
-            if d.get("transcodekey", "").startswith("480p") and d.get("src"):
-                url = d["src"]
-                break
-        return {"title": p["title"].replace("File:", ""), "url": url, "duration": dur, "license": lic,
-                "page": vi.get("descriptionurl", "")}
+    """Most-downloaded Creative Commons / public-domain video on archive.org for a query."""
+    r = requests.get("https://archive.org/advancedsearch.php", headers=UA, timeout=60, params={
+        "q": f'mediatype:movies AND (licenseurl:*creativecommons* OR licenseurl:*publicdomain*) AND ({query})',
+        "fl[]": ["identifier", "title", "licenseurl"], "rows": 12, "sort[]": "downloads desc", "output": "json"})
+    for doc in r.json().get("response", {}).get("docs", []):
+        meta = requests.get(f"https://archive.org/metadata/{doc['identifier']}", headers=UA, timeout=60).json()
+        best = None
+        for f in meta.get("files", []):
+            name = f.get("name", "")
+            dur = _seconds(f.get("length", 0))
+            size = float(f.get("size") or 0)
+            if name.lower().endswith(".mp4") and 80 <= dur <= 3 * 3600 and size < 1.5e9:
+                if best is None or size < best[2]:
+                    best = (name, dur, size)
+        if best:
+            return {"title": str(doc.get("title", doc["identifier"]))[:120], "duration": best[1],
+                    "url": f"https://archive.org/download/{doc['identifier']}/{requests.utils.quote(best[0])}",
+                    "license": doc.get("licenseurl", ""), "page": f"https://archive.org/details/{doc['identifier']}"}
+        time.sleep(0.5)
     return None
 
 
@@ -70,7 +76,7 @@ def main():
     manifest = []
     extra = [("Sintel trailer", OUT / "sintel.mp4", "CC BY 3.0, Blender Foundation", "https://durian.blender.org/")]
     for name, path, lic, page in extra:
-        if path.exists():
+        if path.exists() and "--skip-extra" not in sys.argv:
             manifest.append({"query": name, "title": name, "license": lic, "page": page,
                              "job": submit(path, f"ref: {name}")})
     for i, q in enumerate(QUERIES):
@@ -79,18 +85,13 @@ def main():
             if not hit:
                 print("no result for", q)
                 continue
-            raw = OUT / f"raw{i:02d}"
             seg = OUT / f"ref{i:02d}.mp4"
-            with requests.get(hit["url"], headers=UA, stream=True, timeout=120) as r:
-                r.raise_for_status()
-                with open(raw, "wb") as f:
-                    for chunk in r.iter_content(1 << 20):
-                        f.write(chunk)
             start = max(0.0, min(hit["duration"] * 0.15, hit["duration"] - SEGMENT - 1))
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.1f}", "-i", str(raw), "-t", str(SEGMENT),
-                            "-vf", "scale='min(854,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                            "-c:a", "aac", "-b:a", "128k", str(seg)], check=True)
-            raw.unlink()
+            # ffmpeg seeks over HTTP, so only the segment is downloaded
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-user_agent", UA["User-Agent"], "-ss", f"{start:.1f}",
+                            "-i", hit["url"], "-t", str(SEGMENT), "-vf", "scale='min(854,iw)':-2", "-c:v", "libx264",
+                            "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", str(seg)],
+                           check=True, timeout=600)
             hit.update(query=q, start=round(start, 1), job=submit(seg, f"ref: {q}"))
             manifest.append(hit)
             print("queued", q, "->", hit["title"], hit["license"], flush=True)

@@ -184,30 +184,63 @@ class Engine:
         shutil.rmtree(self.cache_dir, ignore_errors=True)
 
 
-def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda s: None) -> dict:
+def write_result(job_dir: Path, preds: np.ndarray, times: np.ndarray, kind: str, extra: dict) -> dict:
+    """Analyse predictions and write result.json, frames.bin and systems.npy."""
+    result = analysis.analyze(preds, times, extra.get("words"), kind)
+    frames, vmax = analysis.cell_frames(preds)
+    (job_dir / "frames.bin").write_bytes(frames.tobytes())
+    np.save(job_dir / "systems.npy", analysis.system_series(preds))
+    result.update(extra)
+    result["frames"] = {"n": int(frames.shape[0]), "cells": int(frames.shape[1]), "vmax": round(vmax, 4)}
+    tmp = job_dir / "result.json.tmp"
+    tmp.write_text(json.dumps(result, separators=(",", ":")))
+    tmp.replace(job_dir / "result.json")
+    return result
+
+
+def reanalyze(job_dir: Path) -> dict | None:
+    """Recompute a finished scan's analysis from its stored predictions (after norms or weights change)."""
+    if not (job_dir / "preds.npy").exists() or not (job_dir / "result.json").exists():
+        return None
+    old = json.loads((job_dir / "result.json").read_text())
+    keep = ("media", "duration", "width", "height", "words", "has_thumbs", "model", "compute_seconds")
+    preds = np.load(job_dir / "preds.npy").astype(np.float32)
+    return write_result(job_dir, preds, np.load(job_dir / "times.npy"), old["kind"], {k: old[k] for k in keep if k in old})
+
+
+def estimate_seconds(kind: str, seconds: float, stride: int) -> int:
+    """Rough run time on a 48 GB A40: fixed model start-up plus one encoder pass per stride."""
+    if kind == "image":
+        return 50
+    if kind == "audio":
+        return int(60 + 0.25 * seconds)
+    return int(75 + 1.1 * (seconds * 2 / stride) + 0.15 * seconds)
+
+
+def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda s: None,
+            on_info=lambda d: None) -> dict:
     t0 = time.time()
     on_stage("preparing")
     info = prepare(src, job_dir, kind)
     stride = stride_for(kind, info["duration"])
+    on_info({"media_seconds": round(info["duration"], 1),
+             "eta_seconds": estimate_seconds(kind, info["duration"], stride)})
     preds, times, words = engine.predict(job_dir / info["model_input"], kind, info["has_audio"], on_stage, stride)
     import fast
     encoder_passes = fast.VideoModel.computed
     on_stage("analysing")
-    result = analysis.analyze(preds, times, words, kind)
-    frames, vmax = analysis.cell_frames(preds)
-    (job_dir / "frames.bin").write_bytes(frames.tobytes())
-    np.save(job_dir / "systems.npy", analysis.system_series(preds))
-    result.update({
+    np.save(job_dir / "preds.npy", preds.astype(np.float16))
+    np.save(job_dir / "times.npy", times)
+    extra = {
         "media": info["media"], "duration": round(info["duration"], 2),
         "width": info.get("width"), "height": info.get("height"),
-        "frames": {"n": int(frames.shape[0]), "cells": int(frames.shape[1]), "vmax": round(vmax, 4)},
         "words": words, "has_thumbs": kind in ("video", "image"),
         "model": {"name": "facebook/tribev2", "text_encoder": TEXT_MODEL, "space": "fsaverage5",
                   "vertices": int(preds.shape[1]), "video_stride": min(stride, 99),
                   "video_encoder_passes": encoder_passes, "precision": "fp16 video encoder"},
         "compute_seconds": round(time.time() - t0, 1),
-    })
-    (job_dir / "result.json").write_text(json.dumps(result, separators=(",", ":")))
+    }
+    result = write_result(job_dir, preds, times, kind, extra)
     for tmp in ("model.mp4", "media.wav", "model.wav"):
         (job_dir / tmp).unlink(missing_ok=True)
     return result

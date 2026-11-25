@@ -191,6 +191,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .cross .v { width: 1px; top: 0; bottom: 0; }
 .cross .tag { position: absolute; transform: translate(14px, -50%); border-left: 2px solid var(--cream); padding-left: 10px; font-style: italic; font-size: 14px; white-space: nowrap; text-shadow: 0 1px 12px #000; }
 .cross .tag small { display: block; color: var(--dim); font-size: 12px; }
+.cross .tag.flip { transform: translate(calc(-100% - 14px), -50%); border-left: 0; border-right: 2px solid var(--cream); padding: 0 10px 0 0; text-align: right; }
 .cross .ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 1px solid rgba(234, 245, 216, 0.6); background: rgba(234, 245, 216, 0.08); }
 .transport { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .play { width: 54px; height: 54px; border-radius: 50%; background: #000; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 15px; flex: none; }
@@ -221,9 +222,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .idx { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .idx .g { padding: 16px 18px; border-radius: 26px; }
 .idx .big { font-size: 38px; margin-top: 16px; }
-.sysrow { display: grid; grid-template-columns: 1fr 86px 44px; gap: 10px; align-items: center; padding: 8px 10px; margin: 0 -10px; border-radius: 14px; font-size: 14.5px; width: calc(100% + 20px); text-align: left; }
+.sysrow { display: grid; grid-template-columns: minmax(0, 1fr) 72px 40px; gap: 10px; align-items: center; padding: 8px 10px; margin: 0 -10px; border-radius: 14px; font-size: 14.5px; width: calc(100% + 20px); text-align: left; }
 .sysrow:hover, .sysrow.on { background: rgba(255, 255, 255, 0.06); }
-.sysrow small { display: block; color: var(--dim); font-size: 12px; font-style: italic; }
+.sysrow small { display: block; color: var(--dim); font-size: 12px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sysrow .nm { display: flex; gap: 9px; align-items: baseline; min-width: 0; }
+.sysrow .nm > i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.sysrow .nm > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sysrow .meter { height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); position: relative; }
 .sysrow .meter::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255, 255, 255, 0.25); }
 .sysrow .meter i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--mint); }

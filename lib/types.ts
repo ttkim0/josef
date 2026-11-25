@@ -27,7 +27,7 @@ export interface ScanResult {
 export interface Job {
   id: string; title: string; label?: string; kind: Kind; status: "uploading" | "queued" | "running" | "done" | "failed";
   stage: string; error?: string; created_at: number; started_at?: number; stage_at?: number; finished_at?: number;
-  duration?: number; n_seconds?: number; summary?: Summary; compute_seconds?: number; position?: number; now?: number;
+  duration?: number; n_seconds?: number; summary?: Summary; compute_seconds?: number; position?: number; now?: number; media_seconds?: number; eta_seconds?: number;
 }
 export interface Health {
   ok: boolean; model_loaded: boolean; model_error: string | null; queue: number; running: string | null;

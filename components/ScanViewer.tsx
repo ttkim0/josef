@@ -167,7 +167,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
                     <div className="cross">
                       <i className="h" style={{ top: `${anchor.y * 100}%` }} /><i className="v" style={{ left: `${anchor.x * 100}%` }} />
                       <span className="ring" style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }} />
-                      <span className="tag" style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}>{sys.name}<small>{signed(sys.z_series[i])} σ at {fmtTime(now)}</small></span>
+                      <span className={`tag ${anchor.x > 0.55 ? "flip" : ""}`} style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}>{sys.name}<small>{signed(sys.z_series[i])} σ at {fmtTime(now)}</small></span>
                     </div>
                   )}
                 </figure>
@@ -226,7 +226,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
                 const w = clamp(Math.abs(z) / 2.5, 0, 1) * 50;
                 return (
                   <button key={s.id} className={`sysrow ${k === active ? "on" : ""}`} onClick={() => setSelected(selected === k ? null : k)} aria-pressed={selected === k}>
-                    <span><i style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: SYS_COLORS[k], marginRight: 9 }} />{s.name}<small style={{ marginLeft: 17 }}>{s.short}</small></span>
+                    <span className="nm"><i style={{ background: SYS_COLORS[k] }} /><span>{s.name}<small>{s.short}</small></span></span>
                     <span className="meter"><i className={z < 0 ? "neg" : ""} style={z < 0 ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }} /></span>
                     <span className="val">{signed(z, 1)}</span>
                   </button>
