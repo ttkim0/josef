@@ -270,7 +270,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
       )}
       <p className="note">
         Predicted by {result.model.name} on {result.model.space} ({result.model.vertices.toLocaleString()} cortical vertices, one map per second, shifted to stimulus time) in {result.compute_seconds}s.
-        {result.kind === "video" && (result.model.video_stride ?? 1) > 1 ? ` To keep long videos practical the video encoder was run every ${(result.model.video_stride! / 2).toFixed(0)} s instead of every 0.5 s.` : ""}
+        {result.kind === "video" && (result.model.video_stride ?? 1) > 1 ? ` The video encoder ran every ${(result.model.video_stride! / 2).toFixed(0)} s rather than every 0.5 s to keep run time practical. ` : " "}
         Values are in units of standardised BOLD; σ scores are {result.norms ? `relative to a reference set of ${result.norms.n_clips} clips (${result.norms.n_seconds.toLocaleString()} seconds)` : "relative to this clip only, because no reference set is loaded"}.
         This is a model’s prediction for an average brain, cortex only. The indices are fixed weighted sums and have not been validated against watch time or clicks. <a href="/method">Method and limits</a>.
       </p>
