@@ -17,6 +17,52 @@ import torch
 
 log = logging.getLogger("josef.fast")
 VideoModel = None  # set by apply()
+_TEXT_PATCHED = False
+
+
+class _StayOnGpu(torch.Tensor):
+    """Per-layer hidden states that ignore .cpu(), so token selection and pooling
+    happen on the GPU and only the pooled word vector is copied to host memory."""
+
+    def cpu(self, *args, **kwargs):  # type: ignore[override]
+        if self.ndim == 3:           # (batch, tokens, dim): one layer's states
+            return self
+        return torch.Tensor.cpu(self.as_subclass(torch.Tensor), *args, **kwargs)
+
+
+def _patch_text() -> None:
+    """Language model in half precision, without copying every layer of every token to the CPU.
+
+    The stock extractor moves all hidden states (about 2 GB per batch) to host
+    memory before selecting the target word; that copy dominated run time for
+    dialogue-heavy videos.
+    """
+    from neuralset.extractors import text as nst
+
+    cls = nst.HuggingFaceText
+    global _TEXT_PATCHED
+    if _TEXT_PATCHED or not torch.cuda.is_available():
+        return
+    original = cls._load_model
+
+    def _load_model(self, **kwargs):
+        kwargs.setdefault("torch_dtype", torch.float16)
+        model = original(self, **kwargs)
+        forward = model.forward
+
+        def fast_forward(*a, **k):
+            out = forward(*a, **k)
+            states = getattr(out, "hidden_states", None)
+            if states is not None:
+                out.hidden_states = tuple(h.float().as_subclass(_StayOnGpu) for h in states)
+            return out
+
+        model.forward = fast_forward
+        return model
+
+    cls._load_model = _load_model
+    _TEXT_PATCHED = True
+    log.info("text encoder: fp16, pooled on GPU")
 
 
 def apply() -> None:
@@ -68,6 +114,7 @@ def apply() -> None:
         def begin_job(cls, stride: int) -> None:
             cls.stride, cls.calls, cls.computed, cls._held = max(1, int(stride)), 0, 0, None
 
+    _patch_text()
     nsv._HFVideoModel = FastVideoModel
     global VideoModel
     VideoModel = FastVideoModel
