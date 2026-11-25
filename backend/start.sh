@@ -41,6 +41,8 @@ setup() {
   fi
 }
 
+# LOCAL=1 runs whatever is already in $APP/backend and never downloads.
+[ "${LOCAL:-0}" = 1 ] && fetch() { return 2; }
 until fetch || [ -d "$APP/backend" ]; do echo "[worker] waiting for $SITE/worker"; sleep 15; done
 until setup; do echo "[worker] setup failed, retrying in 30s"; sleep 30; done
 
