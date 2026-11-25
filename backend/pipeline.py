@@ -115,6 +115,33 @@ def prepare(src: Path, job_dir: Path, kind: str) -> dict:
             "width": final.get("width"), "height": final.get("height")}
 
 
+def build_events(event: dict, with_words: bool):
+    """Events table for one file: audio track, word timings, then 30-60 s chunks.
+
+    Same steps as tribev2.demo_utils.get_audio_and_text_events, except that speech is
+    transcribed *before* the audio is chunked. In the stock order the whole-file
+    transcript is attached once per chunk with shifted times, which duplicates every
+    word for inputs longer than a minute.
+    """
+    import pandas as pd
+    from neuralset.events.transforms import (AddContextToWords, AddSentenceToWords, AddText, ChunkEvents,
+                                             ExtractAudioFromVideo, RemoveMissing)
+    from neuralset.events.utils import standardize_events
+    from tribev2.eventstransforms import ExtractWordsFromAudio
+
+    ev = ExtractAudioFromVideo()(standardize_events(pd.DataFrame([event])))
+    if with_words:
+        ev = ExtractWordsFromAudio()(ev)
+    ev = ChunkEvents(event_type_to_chunk="Audio", max_duration=60, min_duration=30)(ev)
+    ev = ChunkEvents(event_type_to_chunk="Video", max_duration=60, min_duration=30)(ev)
+    if with_words and "Word" in set(ev.type.unique()):
+        for transform in (AddText(), AddSentenceToWords(max_unmatched_ratio=0.05),
+                          AddContextToWords(sentence_only=False, max_context_len=1024, split_field=""),
+                          RemoveMissing()):
+            ev = transform(ev)
+    return standardize_events(ev)
+
+
 class Engine:
     """Holds the TRIBE v2 model in memory and runs one job at a time."""
 
@@ -145,7 +172,6 @@ class Engine:
         """Returns (preds[T, 20484], times[T], words)."""
         import pandas as pd
         import torch
-        from tribev2.demo_utils import get_audio_and_text_events
 
         with self.lock:
             self.load()
@@ -156,11 +182,11 @@ class Engine:
             events = None
             if want_text:
                 try:
-                    events = get_audio_and_text_events(pd.DataFrame([event]))
+                    events = build_events(event, with_words=True)
                 except Exception as e:  # no speech, or the aligner found nothing
                     log.warning("Transcript step failed (%s); continuing without words", str(e)[:300])
             if events is None:
-                events = get_audio_and_text_events(pd.DataFrame([event]), audio_only=True)
+                events = build_events(event, with_words=False)
 
             words = []
             if "Word" in set(events.type.unique()):
@@ -214,7 +240,7 @@ def estimate_seconds(kind: str, seconds: float, stride: int) -> int:
         return 50
     if kind == "audio":
         return int(60 + 0.25 * seconds)
-    return int(75 + 1.1 * (seconds * 2 / stride) + 0.15 * seconds)
+    return int(75 + 1.1 * (seconds * 2 / stride) + 0.6 * seconds)  # last term: transcript + word features
 
 
 def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda s: None,

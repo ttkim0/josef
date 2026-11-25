@@ -16,7 +16,10 @@ cortical response second by second, summarised by region, by functional system a
 | `backend/pipeline.py` | ffmpeg preparation and TRIBE v2 inference |
 | `backend/analysis.py` | Vertices → HCP-MMP areas → 13 systems → indices, moments, brain frames |
 | `backend/atlas/` | Prebuilt atlas maps, system definitions, index weights, reference norms |
-| `backend/calibrate.py` | Builds reference norms from a set of clips |
+| `backend/fast.py` | Speed patches: cached fp16 video encoder, duration-based stride, fp16 text encoder |
+| `backend/calibrate.py` | Builds reference norms from scans titled `ref: …` |
+| `backend/reanalyze.py` | Recomputes finished scans from stored predictions after norms or weights change |
+| `scripts/refset.py` | Assembles the reference clip set (manifest in `scripts/refset-manifest.json`) |
 | `backend/start.sh` | Boots the worker on a GPU pod |
 | `scripts/build_atlas.py` | Rebuilds `backend/atlas/atlas.npz` and `public/brain/cells.json` |
 
