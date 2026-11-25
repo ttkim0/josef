@@ -1,0 +1,184 @@
+"""Media preparation and TRIBE v2 inference."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+import analysis
+
+log = logging.getLogger("josef.pipeline")
+
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+AUDIO_EXT = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac"}
+VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+IMAGE_SECONDS = 10          # a still is shown for this long
+MAX_SECONDS = int(os.getenv("JOSEF_MAX_SECONDS", 45 * 60))
+# Same weights as meta-llama/Llama-3.2-3B (the text encoder TRIBE v2 was trained
+# with), mirrored without the access gate so the worker needs no token.
+TEXT_MODEL = os.getenv("JOSEF_TEXT_MODEL", "unsloth/Llama-3.2-3B")
+
+
+def kind_of(filename: str) -> str:
+    ext = Path(filename).suffix.lower()
+    if ext in IMAGE_EXT:
+        return "image"
+    if ext in AUDIO_EXT:
+        return "audio"
+    if ext in VIDEO_EXT:
+        return "video"
+    raise ValueError(f"Unsupported file type: {ext or 'unknown'}")
+
+
+def _run(cmd: list[str]) -> str:
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError(f"{cmd[0]} failed: {p.stderr[-800:]}")
+    return p.stdout
+
+
+def probe(path: Path) -> dict:
+    out = json.loads(_run(["ffprobe", "-v", "error", "-print_format", "json",
+                           "-show_format", "-show_streams", str(path)]))
+    streams = out.get("streams", [])
+    v = next((s for s in streams if s.get("codec_type") == "video"), None)
+    a = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    dur = float(out.get("format", {}).get("duration") or 0)
+    return {"duration": dur, "has_video": v is not None, "has_audio": a is not None,
+            "width": int(v["width"]) if v else None, "height": int(v["height"]) if v else None}
+
+
+def prepare(src: Path, job_dir: Path, kind: str) -> dict:
+    """Normalise the upload into what the model and the player need."""
+    info = probe(src) if kind != "image" else {"duration": IMAGE_SECONDS, "has_audio": False}
+    if kind != "image" and info["duration"] <= 0:
+        raise ValueError("Could not read the duration of this file.")
+    if info["duration"] > MAX_SECONDS:
+        raise ValueError(f"File is {info['duration'] / 60:.0f} min; the limit is {MAX_SECONDS // 60} min.")
+
+    scale = "scale='min(854,iw)':-2:flags=bicubic,scale=trunc(iw/2)*2:trunc(ih/2)*2"
+    enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-movflags", "+faststart"]
+    if kind == "image":
+        media = job_dir / "media.mp4"
+        _run(["ffmpeg", "-y", "-loop", "1", "-i", str(src), "-f", "lavfi", "-i",
+              "anullsrc=r=44100:cl=stereo", "-t", str(IMAGE_SECONDS), "-r", "25",
+              "-vf", scale, "-shortest", *enc, str(media)])
+        _run(["ffmpeg", "-y", "-i", str(src), "-vf", "scale='min(960,iw)':-2", "-frames:v", "1",
+              str(job_dir / "poster.jpg")])
+    elif kind == "video":
+        media = job_dir / "media.mp4"
+        cmd = ["ffmpeg", "-y", "-i", str(src)]
+        if not info["has_audio"]:
+            cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest"]
+        _run([*cmd, "-vf", scale, "-r", "25", *enc, str(media)])
+        _run(["ffmpeg", "-y", "-ss", str(min(1.0, info["duration"] / 2)), "-i", str(media),
+              "-frames:v", "1", "-vf", "scale='min(960,iw)':-2", str(job_dir / "poster.jpg")])
+    else:
+        media = job_dir / "media.mp3"
+        _run(["ffmpeg", "-y", "-i", str(src), "-vn", "-ar", "44100", "-b:a", "128k", str(media)])
+
+    if kind in ("video", "image"):
+        thumbs = job_dir / "thumbs"
+        thumbs.mkdir(exist_ok=True)
+        _run(["ffmpeg", "-y", "-i", str(media), "-vf", "fps=1,scale=320:-2", "-q:v", "5",
+              str(thumbs / "%05d.jpg")])
+    final = probe(media)
+    return {"media": media.name, "duration": final["duration"], "has_audio": info["has_audio"],
+            "width": final.get("width"), "height": final.get("height")}
+
+
+class Engine:
+    """Holds the TRIBE v2 model in memory and runs one job at a time."""
+
+    def __init__(self, cache_dir: Path):
+        self.cache_dir = cache_dir
+        self.model = None
+        self.lock = threading.Lock()
+        self.load_seconds = None
+        self.error = None
+
+    def load(self):
+        if self.model is not None:
+            return
+        t0 = time.time()
+        from tribev2.demo_utils import TribeModel
+
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.model = TribeModel.from_pretrained(
+            "facebook/tribev2", cache_folder=str(self.cache_dir),
+            config_update={"data.text_feature.model_name": TEXT_MODEL},
+        )
+        self.load_seconds = round(time.time() - t0, 1)
+        log.info("TRIBE v2 loaded in %.1fs", self.load_seconds)
+
+    def predict(self, media: Path, kind: str, has_audio: bool, on_stage=lambda s: None):
+        """Returns (preds[T, 20484], times[T], words)."""
+        import pandas as pd
+        import torch
+        from tribev2.demo_utils import get_audio_and_text_events
+
+        with self.lock:
+            self.load()
+            want_text = kind != "image" and has_audio
+            event = {"type": "Audio" if kind == "audio" else "Video", "filepath": str(media),
+                     "start": 0, "timeline": "default", "subject": "default"}
+            on_stage("transcribing" if want_text else "reading")
+            events = None
+            if want_text:
+                try:
+                    events = get_audio_and_text_events(pd.DataFrame([event]))
+                except Exception as e:  # no speech, or the aligner found nothing
+                    log.warning("Transcript step failed (%s); continuing without words", str(e)[:300])
+            if events is None:
+                events = get_audio_and_text_events(pd.DataFrame([event]), audio_only=True)
+
+            words = []
+            if "Word" in set(events.type.unique()):
+                w = events[events.type == "Word"]
+                words = [{"text": str(r.text), "start": round(float(r.start), 2),
+                          "end": round(float(r.start + r.duration), 2)} for r in w.itertuples()]
+
+            on_stage("predicting")
+            preds, segments = self.model.predict(events=events, verbose=False)
+            times = np.array([float(getattr(s, "start", i)) for i, s in enumerate(segments)])
+            order = np.argsort(times, kind="stable")
+            preds, times = preds[order], times[order]
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return preds.astype(np.float32), times, words
+
+    def clear_cache(self):
+        for p in self.cache_dir.glob("*"):
+            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+
+
+def run_job(engine: Engine, job_dir: Path, src: Path, kind: str, on_stage=lambda s: None) -> dict:
+    t0 = time.time()
+    on_stage("preparing")
+    info = prepare(src, job_dir, kind)
+    preds, times, words = engine.predict(job_dir / info["media"], kind, info["has_audio"], on_stage)
+    on_stage("analysing")
+    result = analysis.analyze(preds, times, words, kind)
+    frames, vmax = analysis.cell_frames(preds)
+    (job_dir / "frames.bin").write_bytes(frames.tobytes())
+    np.save(job_dir / "systems.npy", analysis.system_series(preds))
+    result.update({
+        "media": info["media"], "duration": round(info["duration"], 2),
+        "width": info.get("width"), "height": info.get("height"),
+        "frames": {"n": int(frames.shape[0]), "cells": int(frames.shape[1]), "vmax": round(vmax, 4)},
+        "words": words, "has_thumbs": kind in ("video", "image"),
+        "model": {"name": "facebook/tribev2", "text_encoder": TEXT_MODEL, "space": "fsaverage5",
+                  "vertices": int(preds.shape[1])},
+        "compute_seconds": round(time.time() - t0, 1),
+    })
+    (job_dir / "result.json").write_text(json.dumps(result, separators=(",", ":")))
+    engine.clear_cache()
+    return result

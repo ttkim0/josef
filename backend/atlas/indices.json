@@ -1,0 +1,57 @@
+{
+ "indices": {
+  "attention": {
+   "name": "Attention capture",
+   "parts": {
+    "attention": 0.5,
+    "salience": 0.5
+   },
+   "about": "Dorsal attention and salience systems."
+  },
+  "sensory": {
+   "name": "Sensory drive",
+   "parts": {
+    "early_visual": 0.4,
+    "motion": 0.3,
+    "auditory": 0.3
+   },
+   "about": "How hard the picture and sound drive sensory cortex."
+  },
+  "narrative": {
+   "name": "Narrative & social",
+   "parts": {
+    "language": 0.5,
+    "social": 0.5
+   },
+   "about": "Language comprehension and thinking about people."
+  },
+  "value": {
+   "name": "Valuation",
+   "parts": {
+    "valuation": 1.0
+   },
+   "about": "Orbitofrontal / ventromedial prefrontal response."
+  },
+  "memory": {
+   "name": "Memory encoding",
+   "parts": {
+    "memory": 1.0
+   },
+   "about": "Medial temporal cortex response."
+  },
+  "load": {
+   "name": "Cognitive load",
+   "parts": {
+    "control": 1.0
+   },
+   "about": "Lateral prefrontal control system. Higher means more effort."
+  }
+ },
+ "engagement": {
+  "attention": 0.3,
+  "sensory": 0.2,
+  "narrative": 0.2,
+  "value": 0.2,
+  "memory": 0.1
+ }
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+__pycache__
+*.pyc
+public/worker
+.vercel
+.DS_Store
+public/examples/ex-dev
