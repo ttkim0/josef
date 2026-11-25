@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 const TESTS = [
-  { k: "Thumbnail", d: "Upload two stills. Each is shown to the model for ten seconds; you get the difference in visual, face-and-object, salience and valuation response.",
-    rows: [["Input", "Two images"], ["Read first", "Faces & objects, salience"]] },
+  { k: "Thumbnail", d: "Upload two stills. Each is shown to the model for ten seconds; you get the difference in visual, face-and-object, attention and valuation response.",
+    rows: [["Input", "Two images"], ["Read first", "Faces & objects, attention"]] },
   { k: "Hook", d: "Upload two cuts of the first 30 seconds. Compare the first five seconds and where the response first sags.",
     rows: [["Input", "Two short videos"], ["Read first", "Hook, first dip"]] },
   { k: "Length", d: "Upload the long cut and the tight cut. Compare how much of the runtime stays above the reference average, and where each one loses the room.",
@@ -31,7 +31,7 @@ export default function Tests() {
         <small>{t.k} test</small>
         <dl>
           {t.rows.map(([a, b]) => (<div key={a}><dt>{a}</dt><dd>{b}</dd></div>))}
-          <div><dt>Output</dt><dd>Score deltas for 6 indices and 13 systems</dd></div>
+          <div><dt>Output</dt><dd>Score deltas for every index and cortical system</dd></div>
         </dl>
         <a className="btn dark" href="/analyze?mode=ab" style={{ width: "100%", marginTop: 14, justifyContent: "space-between" }}>Run an A / B scan <span className="arrow">↗</span></a>
       </div>

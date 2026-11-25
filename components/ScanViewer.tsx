@@ -5,7 +5,7 @@ import DotBrain, { systemAnchor } from "./DotBrain";
 import { fmtTime, scanBase, signed, thumbUrl } from "@/lib/api";
 import type { BrainLayout, ScanResult } from "@/lib/types";
 
-export const SYS_COLORS = ["#e9f5d6", "#b9e6c3", "#8ad6b0", "#5fc49c", "#3fa88c", "#54a7b5", "#6f93c9", "#9a8bd6", "#c48fd0", "#e09aa8", "#e8b48c", "#d9cf8f", "#9fb39a"];
+export const SYS_COLORS = ["#e9f5d6", "#b9e6c3", "#8ad6b0", "#5fc49c", "#3fa88c", "#54a7b5", "#6f93c9", "#9a8bd6", "#b98fd6", "#d08fc4", "#e09aa8", "#e8b48c", "#d9cf8f", "#9fb39a"];
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 function Gauge({ score, z }: { score: number | null; z: number }) {
@@ -105,7 +105,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
   const active = selected ?? hovered ?? dominantIdx;
   const sys = result.systems[active] ?? result.systems[0];
   const basis = result.summary.basis === "reference" ? "vs reference set" : "within this clip";
-  const anchorView = ["scene", "valuation", "memory"].includes(sys.id) ? "left_medial" : "left_lateral";
+  const anchorView = ["scene", "valuation", "memory", "cingulate", "social"].includes(sys.id) ? "left_medial" : "left_lateral";
   const anchor = useMemo(() => systemAnchor(layout, anchorView, active), [layout, anchorView, active]);
   const said = useMemo(() => result.words.filter((w) => w.start >= now - 2.2 && w.start <= now + 1.2), [result.words, now]);
 
@@ -150,8 +150,9 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
               <div><span className="tiny">Hook · first {S.hook_seconds}s</span><b>{S.hook ?? signed(S.hook_z)}{S.hook !== null ? "" : " σ"}</b></div>
               <div><span className="tiny">Hold</span><b>{S.hold !== null ? `${S.hold}%` : "n/a"}</b></div>
               <div><span className="tiny">Momentum</span><b>{signed(S.momentum)} σ</b></div>
+              <div><span className="tiny">Onset affect</span><b>{S.onset_affect_z != null ? `${signed(S.onset_affect_z)} σ` : "n/a"}</b></div>
             </div>
-            <p className="explain">Weighted sum of five indices. <b>Hook</b> is the first {S.hook_seconds} seconds; <b>hold</b> is the share of runtime above the reference average; <b>momentum</b> is the last third minus the first.</p>
+            <p className="explain">Weighted sum of five indices. <b>Hook</b>: the first {S.hook_seconds} seconds. <b>Hold</b>: share of runtime above the reference average. <b>Momentum</b>: last third minus first. <b>Onset affect</b>: medial prefrontal minus anterior insula in the first {S.onset_seconds ?? 4} seconds, the cortical part of the pattern that forecast YouTube watch time in Tong et al., 2020.</p>
           </section>
         </div>
 
@@ -205,7 +206,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
               </div>
             </div>
           </section>
-          <div className="idx" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+          <div className="idx">
             {result.indices.map((ix) => (
               <section className="g" key={ix.id} title={ix.about}>
                 <h4>{ix.name}</h4>

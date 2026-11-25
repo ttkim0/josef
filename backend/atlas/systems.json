@@ -132,23 +132,33 @@
    "n_vertices": 1162
   },
   {
-   "id": "salience",
-   "name": "Salience",
-   "short": "Insula / ACC",
+   "id": "insula",
+   "name": "Anterior insula",
+   "short": "AVI / AAIC",
    "regions": [
     "AVI",
     "AAIC",
     "MI",
     "FOP4",
-    "FOP5",
+    "FOP5"
+   ],
+   "function": "Arousal, aversion and bodily feeling. Lower activity at video onset forecast longer viewing in Tong et al., 2020.",
+   "ref": "Craig, 2009; Tong et al., 2020",
+   "n_vertices": 442
+  },
+  {
+   "id": "cingulate",
+   "name": "Mid-cingulate",
+   "short": "aMCC / dACC",
+   "regions": [
     "a24pr",
     "p32pr",
     "a32pr",
     "p24pr"
    ],
-   "function": "Detecting what matters right now: surprise, arousal, switching.",
-   "ref": "Seeley et al., 2007; Menon & Uddin, 2010",
-   "n_vertices": 724
+   "function": "Surprise, conflict and effort monitoring.",
+   "ref": "Shackman et al., 2011; Seeley et al., 2007",
+   "n_vertices": 282
   },
   {
    "id": "control",

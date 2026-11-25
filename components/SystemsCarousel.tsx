@@ -8,10 +8,10 @@ export default function SystemsCarousel() {
   const layout = useLayout();
   const [i, setI] = useState(5);
   const systems = layout?.systems ?? [];
-  const n = systems.length || 13;
+  const n = systems.length || 14;
   const s = systems[i];
   const go = (d: number) => setI((x) => (x + d + n) % n);
-  const medial = s && ["scene", "valuation", "memory", "social"].includes(s.id);
+  const medial = s && ["scene", "valuation", "memory", "social", "cingulate"].includes(s.id);
   const view = medial ? "left_medial" : "left_lateral";
   return (
     <>

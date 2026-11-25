@@ -28,6 +28,7 @@ N_VERTICES = 20484
 _IDX = json.loads((HERE / "atlas" / "indices.json").read_text())
 INDICES = _IDX["indices"]
 ENGAGEMENT_WEIGHTS = _IDX["engagement"]
+ONSET = _IDX["onset"]
 
 
 def load_norms() -> dict | None:
@@ -147,6 +148,8 @@ def analyze(preds: np.ndarray, times: np.ndarray | None = None,
 
     eng_s = _smooth(eng, 5)
     hook_n = max(1, min(5, T))
+    onset_n = max(1, min(int(ONSET["seconds"]), T))
+    onset = float(sum(w * sys_z[:onset_n, sid[k]].mean() for k, w in ONSET["parts"].items()))
     ref_med = 0.0  # z = 0 is the reference-set average
     summary = {
         "engagement_z": round(float(eng.mean()), 3),
@@ -154,6 +157,8 @@ def analyze(preds: np.ndarray, times: np.ndarray | None = None,
         "hook_z": round(float(eng[:hook_n].mean()), 3),
         "hook": round(100 * _phi(float(eng[:hook_n].mean()))) if norms else None,
         "hook_seconds": hook_n,
+        "onset_affect_z": round(onset, 3) if norms else None,
+        "onset_seconds": onset_n,
         "hold": round(100 * float((eng_s > ref_med).mean())) if norms else None,
         "peak_z": round(float(np.percentile(eng, 95)), 3),
         "volatility": round(float(eng.std()), 3),
@@ -211,7 +216,7 @@ def analyze(preds: np.ndarray, times: np.ndarray | None = None,
         "engagement_series": _r(eng, 2), "engagement_smooth": _r(eng_s, 2),
         "dominant_system": dominant, "top_regions": top_regions, "moments": moments,
         "weights": {"engagement": ENGAGEMENT_WEIGHTS,
-                    "indices": {k: v["parts"] for k, v in INDICES.items()}},
+                    "indices": {k: v["parts"] for k, v in INDICES.items()}, "onset": ONSET["parts"]},
         "norms": ({"n_clips": norms["n_clips"], "n_seconds": norms["n_seconds"],
                    "version": norms.get("version")} if norms else None),
         "global": {"mean": round(float(preds.mean()), 4), "sd": round(float(preds.std()), 4)},

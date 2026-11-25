@@ -2,6 +2,7 @@ import AmbientBrain from "@/components/AmbientBrain";
 import SystemsCarousel from "@/components/SystemsCarousel";
 import Tests from "@/components/Tests";
 import { EXAMPLES } from "@/lib/config";
+import meta from "@/backend/atlas/systems.json";
 
 export default function Home() {
   const example = EXAMPLES[0];
@@ -59,7 +60,7 @@ export default function Home() {
               <i><AmbientBrain views={["left_medial"]} /></i>
               <i className="plus">+</i>
             </div>
-            <div><b>13 systems</b><span className="caps">Tracked every second · both hemispheres</span></div>
+            <div><b>{meta.systems.length} systems</b><span className="caps">Tracked every second · both hemispheres</span></div>
           </div>
         </div>
         <div className="stats">
@@ -110,7 +111,7 @@ export default function Home() {
             </details>
             <details>
               <summary>What a score means</summary>
-              <p>Predicted activity is averaged within 13 literature-defined cortical systems and compared with a reference set of clips. Composite scores are fixed weighted sums, published on the method page. They have not been validated against watch time, click-through or sales.</p>
+              <p>Predicted activity is averaged within {meta.systems.length} literature-defined cortical systems and compared with a reference set of clips. Composite scores are fixed weighted sums, published on the method page. They have not been validated against watch time, click-through or sales.</p>
             </details>
             <details>
               <summary>What it cannot see</summary>

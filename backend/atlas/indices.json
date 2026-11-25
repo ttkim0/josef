@@ -3,10 +3,9 @@
   "attention": {
    "name": "Attention capture",
    "parts": {
-    "attention": 0.5,
-    "salience": 0.5
+    "attention": 1.0
    },
-   "about": "Dorsal attention and salience systems."
+   "about": "Dorsal attention system (frontal eye fields, intraparietal sulcus)."
   },
   "sensory": {
    "name": "Sensory drive",
@@ -45,6 +44,14 @@
     "control": 1.0
    },
    "about": "Lateral prefrontal control system. Higher means more effort."
+  },
+  "arousal": {
+   "name": "Arousal & surprise",
+   "parts": {
+    "insula": 0.5,
+    "cingulate": 0.5
+   },
+   "about": "Anterior insula and mid-cingulate. Reported separately; not part of engagement."
   }
  },
  "engagement": {
@@ -53,5 +60,13 @@
   "narrative": 0.2,
   "value": 0.2,
   "memory": 0.1
+ },
+ "onset": {
+  "seconds": 4,
+  "parts": {
+   "valuation": 0.5,
+   "insula": -0.5
+  },
+  "about": "Medial prefrontal / orbitofrontal response minus anterior insula response over the first seconds, after Tong et al., 2020 (PNAS), where higher reward-circuit and lower anterior-insula activity at video onset forecast views and watch time on YouTube. Their strongest predictor, the nucleus accumbens, is subcortical and is not modelled here."
  }
 }

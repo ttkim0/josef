@@ -9,7 +9,7 @@ export interface IndexResult { id: string; name: string; about: string; parts: R
 export interface Moment { type: "peak" | "dip"; t: number; index: number; engagement_z: number; drivers: { id: string; name: string; delta: number }[]; words: string }
 export interface Summary {
   engagement_z: number; engagement: number | null; hook_z: number; hook: number | null; hook_seconds: number;
-  hold: number | null; peak_z: number; volatility: number; momentum: number; basis: string;
+  hold: number | null; onset_affect_z?: number | null; onset_seconds?: number; peak_z: number; volatility: number; momentum: number; basis: string;
 }
 export interface ScanResult {
   kind: Kind; n_seconds: number; times: number[]; summary: Summary; indices: IndexResult[]; systems: SystemResult[];

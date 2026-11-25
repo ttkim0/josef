@@ -216,12 +216,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .gauge svg { width: 100%; display: block; }
 .gauge .mid { position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; }
 .gauge .ends { display: flex; justify-content: space-between; font-size: 13px; font-style: italic; color: var(--dim); margin-top: -6px; }
-.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.trio { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 8px; margin-top: 14px; }
 .trio div span { display: block; }
 .trio b { font-weight: 400; font-style: italic; font-size: 17px; }
-.idx { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.idx { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .idx .g { padding: 16px 18px; border-radius: 26px; }
-.idx .big { font-size: 38px; margin-top: 16px; }
+.idx .big { font-size: 34px; margin-top: 14px; }
+.idx h4 { font-size: 14.5px; }
 .sysrow { display: grid; grid-template-columns: minmax(0, 1fr) 72px 40px; gap: 10px; align-items: center; padding: 8px 10px; margin: 0 -10px; border-radius: 14px; font-size: 14.5px; width: calc(100% + 20px); text-align: left; }
 .sysrow:hover, .sysrow.on { background: rgba(255, 255, 255, 0.06); }
 .sysrow small { display: block; color: var(--dim); font-size: 12px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
