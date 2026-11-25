@@ -102,7 +102,7 @@ function Compare() {
           <div className="cmp">
             {[A, B].map((s, k) => (
               <section className="g" key={k} style={{ minHeight: 120 }}>
-                <h4>Scan {k ? "B" : "A"} <span className="more">{s.result ? "ready" : s.job ? `${s.job.status} · ${s.job.stage}` : (k ? b : a) ? "loading" : "not chosen"}</span></h4>
+                <h4>Scan {k ? "B" : "A"} <span className="more">{s.result ? "ready" : s.job ? (s.job.status === "queued" ? `in line${s.job.position ? ` · ${s.job.position} ahead` : ""}` : s.job.stage) : (k ? b : a) ? "loading" : "not chosen"}</span></h4>
                 <p className="c-sub">{s.title || "—"}</p>
                 {s.error && <p className="err">{s.error}</p>}
                 {!s.result && s.job && s.job.status !== "failed" && <div className="spinner" style={{ width: 28, height: 28 }} />}
@@ -116,12 +116,12 @@ function Compare() {
             <div className="cmp">
               {[{ s: A, r: ra, ref: refA, id: a!, k: "A" }, { s: B, r: rb, ref: refB, id: b!, k: "B" }].map(({ s, r, ref, id, k }) => (
                 <section className="g glow" key={k}>
-                  <h4><span className="badge peak" style={k === "A" ? { background: "rgba(234,245,216,.16)", color: "var(--cream)" } : undefined}>{k}</span> {s.title} <a className="more" href={`/scan/${id}`}>open scan →</a></h4>
+                  <h4><span className="badge peak" style={k === "A" ? { background: "#f1f1f0", color: "var(--cream)" } : undefined}>{k}</span> {s.title} <a className="more" href={`/scan/${id}`}>open scan →</a></h4>
                   <div style={{ display: "flex", alignItems: "flex-end", gap: 22, marginTop: 14, flexWrap: "wrap" }}>
                     <div className="big">{r.summary.engagement ?? signed(r.summary.engagement_z)}<small>{r.summary.engagement !== null ? "/ 100 engagement" : "σ engagement"}</small></div>
                     <span className="tiny">{r.kind} · {fmtTime(r.duration)}</span>
                   </div>
-                  <DotBrain layout={layout} views={["left_lateral", "right_lateral"]} theme="dark" valuesRef={ref} />
+                  <DotBrain layout={layout} views={["left_lateral", "right_lateral"]} theme="light" valuesRef={ref} />
                 </section>
               ))}
             </div>
@@ -144,17 +144,17 @@ function Compare() {
               <div className="c-col">
                 <section className="g">
                   <h4>Where they differ <span className="more">B − A · clip means</span></h4>
-                  <DotBrain layout={layout} views={["left_lateral", "right_lateral", "left_medial", "right_medial"]} columns={2} theme="dark" valuesRef={refD} />
+                  <DotBrain layout={layout} views={["left_lateral", "right_lateral", "left_medial", "right_medial"]} columns={2} theme="light" valuesRef={refD} />
                   <p className="tiny">Bright: B drives this cortex more than A. Dark: less.</p>
                 </section>
                 <section className="g">
                   <h4>Engagement over time <span className="more">σ, clipped at ±2</span></h4>
                   <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ width: "100%", height: 130, marginTop: 10 }} role="img" aria-label="Engagement curves for A and B">
-                    <line x1="0" x2="1000" y1="50" y2="50" stroke="rgba(234,245,216,.18)" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
-                    {curve(ra.engagement_smooth, Math.max(ra.n_seconds, rb.n_seconds), "#eaf5d8")}
-                    {curve(rb.engagement_smooth, Math.max(ra.n_seconds, rb.n_seconds), "#5fc49c")}
+                    <line x1="0" x2="1000" y1="50" y2="50" stroke="rgba(16,16,16,.22)" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+                    {curve(ra.engagement_smooth, Math.max(ra.n_seconds, rb.n_seconds), "#101010")}
+                    {curve(rb.engagement_smooth, Math.max(ra.n_seconds, rb.n_seconds), "#8460dc")}
                   </svg>
-                  <p className="tiny"><span style={{ color: "#eaf5d8" }}>━ A</span> &nbsp; <span style={{ color: "#5fc49c" }}>━ B</span> &nbsp; · same time axis, seconds from start</p>
+                  <p className="tiny"><span style={{ color: "#101010" }}>━ A</span> &nbsp; <span style={{ color: "#8460dc" }}>━ B</span> &nbsp; · same time axis, seconds from start</p>
                 </section>
               </div>
             </div>

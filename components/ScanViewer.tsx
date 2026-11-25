@@ -5,7 +5,7 @@ import DotBrain, { systemAnchor } from "./DotBrain";
 import { fmtTime, scanBase, signed, thumbUrl } from "@/lib/api";
 import type { BrainLayout, ScanResult } from "@/lib/types";
 
-export const SYS_COLORS = ["#e9f5d6", "#b9e6c3", "#8ad6b0", "#5fc49c", "#3fa88c", "#54a7b5", "#6f93c9", "#9a8bd6", "#b98fd6", "#d08fc4", "#e09aa8", "#e8b48c", "#d9cf8f", "#9fb39a"];
+export const SYS_COLORS = ["#2b2b2b", "#5b3fb5", "#8460dc", "#b09ae8", "#4f86d9", "#3aa6a0", "#58b36a", "#d6548f", "#e77fb0", "#f09a5c", "#e0b63a", "#9a6b4f", "#7c8aa0", "#b9b9b9"];
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 function Gauge({ score, z }: { score: number | null; z: number }) {
@@ -18,9 +18,9 @@ function Gauge({ score, z }: { score: number | null; z: number }) {
   return (
     <div className="gauge">
       <svg viewBox="0 0 300 170" role="img" aria-label={`Engagement ${score ?? signed(z)}`}>
-        <path d={arc(Math.PI, 0)} fill="none" stroke="rgba(234,245,216,.22)" strokeWidth="1.5" strokeDasharray="1 7" strokeLinecap="round" />
-        <path d={arc(Math.PI, a)} fill="none" stroke="#eaf5d8" strokeWidth="2" strokeLinecap="round" />
-        <circle cx={x} cy={y} r="7" fill="#eaf5d8" /><circle cx={x} cy={y} r="13" fill="none" stroke="rgba(234,245,216,.3)" />
+        <path d={arc(Math.PI, 0)} fill="none" stroke="rgba(16,16,16,.25)" strokeWidth="1.5" strokeDasharray="1 7" strokeLinecap="round" />
+        <path d={arc(Math.PI, a)} fill="none" stroke="#101010" strokeWidth="2" strokeLinecap="round" />
+        <circle cx={x} cy={y} r="7" fill="#101010" /><circle cx={x} cy={y} r="13" fill="none" stroke="rgba(16,16,16,.2)" />
       </svg>
       <div className="mid"><span className="big">{score ?? signed(z)}<small>{score !== null ? "/ 100" : "σ"}</small></span></div>
       <div className="ends"><span>Below</span><span>Reference</span><span>Above</span></div>
@@ -144,7 +144,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
             <p className="said" aria-live="off">{said.length ? said.map((w, k) => (w.start <= now && now <= w.end + 0.3 ? <b key={k}>{w.text} </b> : <span key={k}>{w.text} </span>)) : result.words.length ? "…" : isImage ? "Still image, shown to the model for ten seconds." : "No speech detected in this clip."}</p>
           </section>
           <section className="g glow">
-            <h4>♥ Engagement index <span className="more">{basis}</span></h4>
+            <h4>Engagement index <span className="more">{basis}</span></h4>
             <Gauge score={S.engagement} z={S.engagement_z} />
             <div className="trio">
               <div><span className="tiny">Hook · first {S.hook_seconds}s</span><b>{S.hook ?? signed(S.hook_z)}{S.hook !== null ? "" : " σ"}</b></div>
@@ -163,7 +163,7 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
               {["left_lateral", "right_lateral", "left_medial", "right_medial"].map((v) => (
                 <figure key={v}>
                   <figcaption className="tiny">{v.replace("_", " · ")}</figcaption>
-                  <DotBrain layout={layout} views={[v]} theme="dark" valuesRef={valuesRef} highlight={selected ?? hovered} onHover={setHovered} />
+                  <DotBrain layout={layout} views={[v]} theme="light" valuesRef={valuesRef} highlight={selected ?? hovered} onHover={setHovered} />
                   {v === anchorView && anchor && (
                     <div className="cross">
                       <i className="h" style={{ top: `${anchor.y * 100}%` }} /><i className="v" style={{ left: `${anchor.x * 100}%` }} />
@@ -182,11 +182,11 @@ export default function ScanViewer({ id, result, frames, layout, title, created 
                 role="slider" aria-label="Timeline" aria-valuemin={0} aria-valuemax={Math.round(span)} aria-valuenow={Math.round(now)} tabIndex={0}
                 onKeyDown={(e) => { if (e.key === "ArrowRight") seek(now + 1); if (e.key === "ArrowLeft") seek(now - 1); }}>
                 <svg viewBox="0 0 1000 86" preserveAspectRatio="none">
-                  <line x1="0" x2="1000" y1={Y(0)} y2={Y(0)} stroke="rgba(234,245,216,.18)" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
-                  <path d={`${path} L1000 86 L0 86 Z`} fill="rgba(95,196,156,.14)" />
-                  <path d={path} fill="none" stroke="#5fc49c" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-                  <path d={sysPath} fill="none" stroke="rgba(234,245,216,.55)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-                  {result.moments.map((m, k) => (<circle key={k} cx={X(m.t + 0.5)} cy={Y(m.engagement_z)} r="4" fill={m.type === "peak" ? "#eaf5d8" : "#e7b091"} />))}
+                  <line x1="0" x2="1000" y1={Y(0)} y2={Y(0)} stroke="rgba(16,16,16,.22)" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+                  <path d={`${path} L1000 86 L0 86 Z`} fill="rgba(132,96,220,.12)" />
+                  <path d={path} fill="none" stroke="#8460dc" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                  <path d={sysPath} fill="none" stroke="rgba(16,16,16,.45)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                  {result.moments.map((m, k) => (<circle key={k} cx={X(m.t + 0.5)} cy={Y(m.engagement_z)} r="4" fill={m.type === "peak" ? "#101010" : "#e08a4a"} />))}
                 </svg>
                 <span className="head" style={{ left: `${(now / span) * 100}%` }} />
               </div>

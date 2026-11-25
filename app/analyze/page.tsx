@@ -3,13 +3,13 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ConsoleTop, { useHealth, WorkerChip } from "@/components/ConsoleTop";
-import { fmtTime, forgetScan, savedScans, saveScan, uploadAndStart } from "@/lib/api";
+import { forgetScan, savedScans, saveScan, uploadAndStart } from "@/lib/api";
 import { EXAMPLES } from "@/lib/config";
 import type { Kind, SavedScan } from "@/lib/types";
 
 const ACCEPT = ".mp4,.mov,.mkv,.webm,.avi,.m4v,.png,.jpg,.jpeg,.webp,.gif,.bmp,.wav,.mp3,.flac,.ogg,.m4a,.aac";
 const kindOf = (name: string): Kind => (/\.(png|jpe?g|webp|gif|bmp)$/i.test(name) ? "image" : /\.(wav|mp3|flac|ogg|m4a|aac)$/i.test(name) ? "audio" : "video");
-const mb = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(2)} GB` : `${(n / 1e6).toFixed(1)} MB`);
+const mb = (n: number) => (n >= 2 ** 30 ? `${+(n / 2 ** 30).toFixed(1)} GB` : n >= 2 ** 20 ? `${(n / 2 ** 20).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function Drop({ label, file, onFile }: { label: string; file: File | null; onFile: (f: File) => void }) {
   const input = useRef<HTMLInputElement>(null);
